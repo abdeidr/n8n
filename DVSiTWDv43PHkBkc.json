@@ -1,0 +1,218 @@
+{
+  "active": false,
+  "activeVersion": null,
+  "activeVersionId": null,
+  "connections": {
+    "Lead del formulario": {
+      "main": [
+        []
+      ]
+    },
+    "Preparar datos": {
+      "main": [
+        [
+          {
+            "node": "Avisarme por WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Esperar 2 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 2 min": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp al lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Preparar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-12-13T14:49:04.193Z",
+  "id": "DVSiTWDv43PHkBkc",
+  "isArchived": false,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "name": "Leads Meta · Abde IA · Diagnóstico gratis (5 niveles)",
+  "nodeGroups": [],
+  "nodes": [
+    {
+      "parameters": {
+        "page": {
+          "__rl": true,
+          "value": "434224159776936",
+          "mode": "list",
+          "cachedResultName": "Aimaspain",
+          "cachedResultUrl": "https://facebook.com/434224159776936"
+        },
+        "form": {
+          "__rl": true,
+          "value": "3645649625591163",
+          "mode": "list",
+          "cachedResultName": "Diagnóstico gratis"
+        },
+        "options": {}
+      },
+      "id": "t1",
+      "name": "Lead del formulario",
+      "type": "n8n-nodes-base.facebookLeadAdsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -240
+      ],
+      "webhookId": "REDACTED",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $input.first().json;\nconst d = lead.data || {};\nconst fullName = (d.full_name || '').trim();\nconst raw = fullName.split(/\\s+/)[0] || '';\nconst firstName = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : '';\nlet numero = String(d.phone_number || '').replace(/\\D/g, '');\nif (numero.startsWith('00')) numero = numero.slice(2);\nif (numero.length === 9) numero = '34' + numero;\nconst omitir = ['full_name', 'phone_number', 'email'];\nconst resumen = Object.entries(d)\n  .filter(([k]) => !omitir.includes(k))\n  .map(([k, v]) => '• ' + k.replace(/_/g, ' ').replace(/\\?$/, '') + ': ' + v)\n  .join('\\n');\nreturn [{ json: {\n  number: numero ? numero + '@s.whatsapp.net' : '',\n  phone: d.phone_number || '',\n  first_name: firstName,\n  full_name: fullName,\n  email: d.email || '',\n  anuncio: (lead.ad && lead.ad.name) || '',\n  resumen\n} }];"
+      },
+      "id": "c1",
+      "name": "Preparar datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "notes": "Why Code: normaliza el teléfono a formato WhatsApp y junta todas las respuestas del formulario (sus claves dependen del formulario) en un resumen."
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "demo whatsap",
+        "remoteJid": "=34612575083@s.whatsapp.net",
+        "messageText": "=🔥 Nuevo lead · Diagnóstico gratis\n\nAnuncio: {{ $json.anuncio }}\nNombre: {{ $json.full_name }}\nTeléfono: {{ $json.phone }}\nEmail: {{ $json.email }}\n\n{{ $json.resumen }}",
+        "options_message": {
+          "delay": 1000
+        }
+      },
+      "id": "e1",
+      "name": "Avisarme por WhatsApp",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -128
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "minutes"
+      },
+      "id": "w1",
+      "name": "Esperar 2 min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        128
+      ],
+      "webhookId": "REDACTED"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "demo whatsap",
+        "remoteJid": "={{ $('Preparar datos').item.json.number }}",
+        "messageText": "=Hola {{ $('Preparar datos').item.json.first_name }}, soy Abde, de Abde IA Consulting 👋\n\nHe recibido tu solicitud del diagnóstico gratuito. Son 30 minutos en los que vemos dónde pierde horas y dinero tu negocio y qué te haría falta.\n\nPuedes elegir el día y la hora que mejor te venga aquí:\nhttps://cal.com/abde-idrissi/30min\n\nSi prefieres, dime por aquí cuándo te va bien y lo cuadro yo.",
+        "options_message": {
+          "delay": 1200
+        }
+      },
+      "id": "e2",
+      "name": "WhatsApp al lead",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        720,
+        128
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "list",
+          "cachedResultName": "Leads Meta · Abde IA · Diagnóstico gratis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1694102772,
+          "mode": "list",
+          "cachedResultName": "Leads 2k-15k",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg/edit#gid=1694102772"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        16
+      ],
+      "id": "4ff18a56-6c98-4429-9abb-31b6b586f40d",
+      "name": "Google Sheets Trigger",
+      "credentials": {}
+    }
+  ],
+  "origin": "n8n",
+  "pinData": {},
+  "repo": {
+    "owner": "abdeidr",
+    "name": "n8n"
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "binaryMode": "separate"
+  },
+  "shared": [
+    {
+      "updatedAt": "2026-12-13T14:49:04.203Z",
+      "createdAt": "2026-12-13T14:49:04.203Z",
+      "role": "workflow:owner",
+      "workflowId": "DVSiTWDv43PHkBkc",
+      "projectId": "xdZYvePgLSibegaD"
+    }
+  ],
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-12-13T23:48:40.949Z",
+  "versionId": "a49598bf-51ed-441b-87b3-b195ad717623"
+}
