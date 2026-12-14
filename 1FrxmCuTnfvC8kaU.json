@@ -1,0 +1,439 @@
+{
+  "active": true,
+  "activeVersion": {
+    "updatedAt": "2026-12-14T00:03:16.000Z",
+    "createdAt": "2026-12-14T00:02:46.965Z",
+    "versionId": "851870a9-cf24-4a64-92dd-bb1eaa1da492",
+    "workflowId": "1FrxmCuTnfvC8kaU",
+    "nodes": [
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": false,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "c-b",
+                "leftValue": "={{ $json.phone_number }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "c-c",
+                "leftValue": "={{ $json.full_name }}",
+                "rightValue": "test lead",
+                "operator": {
+                  "type": "string",
+                  "operation": "notContains"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "f1",
+        "name": "Solo leads reales",
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.2,
+        "position": [
+          224,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "const r = $json;\n\n// Nombre de pila con mayúscula inicial\nconst fullName = String(r.full_name || '').trim();\nconst raw = fullName.split(/\\s+/)[0] || '';\nconst firstName = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : '';\n\n// Teléfono: acepta +34, 0034, 34, sin prefijo, con espacios, guiones o paréntesis\nfunction normalizarTelefono(entrada) {\n  let s = String(entrada || '').trim().replace(/^p:/i, '').trim();\n  const conMas = /^[\\s(]*\\+/.test(s);\n  let d = s.replace(/\\D/g, '');\n  if (!d) return '';\n  if (d.startsWith('00')) d = d.slice(2);                         // 0034..., 00212...\n  else if (!conMas) {\n    if (d.length === 9 && /^[6789]/.test(d)) d = '34' + d;        // 612345678\n    else if (d.length === 10 && d.startsWith('0')) d = '34' + d.slice(1); // 0612345678\n  }\n  if (d.startsWith('340') && d.length === 12) d = '34' + d.slice(3); // +34 0612...\n  if (d.startsWith('34') && d.length !== 11) return '';            // español mal escrito\n  if (d.length < 10 || d.length > 15) return '';\n  return d;\n}\n\nconst phone = String(r.phone_number || '').replace(/^p:/i, '').trim();\nconst numero = normalizarTelefono(phone);\n\nconst campos = [\n  ['Tipo de negocio', r.tipo_negocio],\n  ['Equipo', r.equipo],\n  ['Facturación', r.facturacion],\n  ['Herramientas', r.herramientas],\n  ['Lo que más tiempo quita', r.dolor],\n  ['¿Puede invertir 2-15k?', r.inversion]\n];\nconst resumen = campos.filter(([, v]) => v).map(([k, v]) => '• ' + k + ': ' + String(v).replace(/_/g, ' ')).join('\\n');\n\nreturn { json: {\n  lead_id: r.id,\n  number: numero ? numero + '@s.whatsapp.net' : '',\n  telefono_valido: !!numero,\n  phone: numero ? '+' + numero : phone + ' ⚠️ número no válido, llámale a mano',\n  first_name: firstName,\n  full_name: fullName,\n  email: r.email || '',\n  anuncio: r.ad_name || '',\n  resumen\n} };"
+        },
+        "id": "c1",
+        "name": "Preparar datos",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          448,
+          0
+        ],
+        "notes": "Why Code: normaliza el teléfono de Meta (p:+34...) a formato WhatsApp, saca el nombre de pila y junta las respuestas del formulario en un resumen."
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "moulgorra",
+          "remoteJid": "=34612575083@s.whatsapp.net",
+          "messageText": "=🔥 Nuevo lead · Diagnóstico gratis\n\nAnuncio: {{ $('Preparar datos').item.json.anuncio }}\nNombre: {{ $('Preparar datos').item.json.full_name }}\nTeléfono: {{ $('Preparar datos').item.json.phone }}\nEmail: {{ $('Preparar datos').item.json.email }}\n\n{{ $('Preparar datos').item.json.resumen }}",
+          "options_message": {
+            "delay": 1000
+          }
+        },
+        "id": "e1",
+        "name": "Avisarme por WhatsApp",
+        "type": "n8n-nodes-evolution-api.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          688,
+          -128
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "personal",
+          "remoteJid": "={{ $('Preparar datos').item.json.number }}",
+          "messageText": "=Hola {{ $('Preparar datos').item.json.first_name }}, soy Abde👋\n\nHe recibido tu solicitud del diagnóstico gratuito. Son 30 minutos en los que vemos dónde pierde horas y dinero tu negocio y qué te haría falta.\n\n¿Te vendría bien que lo hagamos esta semana? Dime qué día y a qué hora te encaja mejor y lo cuadro yo.",
+          "options_message": {
+            "delay": 1200
+          }
+        },
+        "id": "e2",
+        "name": "WhatsApp al lead",
+        "type": "n8n-nodes-evolution-api.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          688,
+          128
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "pollTimes": {
+            "item": [
+              {
+                "mode": "everyMinute"
+              }
+            ]
+          },
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "list",
+            "cachedResultName": "Leads Meta · Abde IA · Diagnóstico gratis",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 1694102772,
+            "mode": "list",
+            "cachedResultName": "Leads 2k-15k",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg/edit#gid=1694102772"
+          },
+          "event": "rowAdded",
+          "options": {}
+        },
+        "id": "4ff18a56-6c98-4429-9abb-31b6b586f40d",
+        "name": "Google Sheets Trigger",
+        "type": "n8n-nodes-base.googleSheetsTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "credentials": {}
+      }
+    ],
+    "connections": {
+      "Solo leads reales": {
+        "main": [
+          [
+            {
+              "node": "Preparar datos",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Sheets Trigger": {
+        "main": [
+          [
+            {
+              "node": "Solo leads reales",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar datos": {
+        "main": [
+          [
+            {
+              "node": "Avisarme por WhatsApp",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "WhatsApp al lead",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "abdelilah  idrissi",
+    "name": "Version 851870a9",
+    "description": "",
+    "autosaved": false
+  },
+  "activeVersionId": "851870a9-cf24-4a64-92dd-bb1eaa1da492",
+  "connections": {
+    "Solo leads reales": {
+      "main": [
+        [
+          {
+            "node": "Preparar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Solo leads reales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar datos": {
+      "main": [
+        [
+          {
+            "node": "Avisarme por WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WhatsApp al lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-12-13T23:48:23.881Z",
+  "id": "1FrxmCuTnfvC8kaU",
+  "isArchived": false,
+  "meta": null,
+  "name": "Leads Sheets → WhatsApp · Abde IA · Diagnóstico gratis",
+  "nodeGroups": [],
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-b",
+              "leftValue": "={{ $json.phone_number }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c-c",
+              "leftValue": "={{ $json.full_name }}",
+              "rightValue": "test lead",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1",
+      "name": "Solo leads reales",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\n\n// Nombre de pila con mayúscula inicial\nconst fullName = String(r.full_name || '').trim();\nconst raw = fullName.split(/\\s+/)[0] || '';\nconst firstName = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : '';\n\n// Teléfono: acepta +34, 0034, 34, sin prefijo, con espacios, guiones o paréntesis\nfunction normalizarTelefono(entrada) {\n  let s = String(entrada || '').trim().replace(/^p:/i, '').trim();\n  const conMas = /^[\\s(]*\\+/.test(s);\n  let d = s.replace(/\\D/g, '');\n  if (!d) return '';\n  if (d.startsWith('00')) d = d.slice(2);                         // 0034..., 00212...\n  else if (!conMas) {\n    if (d.length === 9 && /^[6789]/.test(d)) d = '34' + d;        // 612345678\n    else if (d.length === 10 && d.startsWith('0')) d = '34' + d.slice(1); // 0612345678\n  }\n  if (d.startsWith('340') && d.length === 12) d = '34' + d.slice(3); // +34 0612...\n  if (d.startsWith('34') && d.length !== 11) return '';            // español mal escrito\n  if (d.length < 10 || d.length > 15) return '';\n  return d;\n}\n\nconst phone = String(r.phone_number || '').replace(/^p:/i, '').trim();\nconst numero = normalizarTelefono(phone);\n\nconst campos = [\n  ['Tipo de negocio', r.tipo_negocio],\n  ['Equipo', r.equipo],\n  ['Facturación', r.facturacion],\n  ['Herramientas', r.herramientas],\n  ['Lo que más tiempo quita', r.dolor],\n  ['¿Puede invertir 2-15k?', r.inversion]\n];\nconst resumen = campos.filter(([, v]) => v).map(([k, v]) => '• ' + k + ': ' + String(v).replace(/_/g, ' ')).join('\\n');\n\nreturn { json: {\n  lead_id: r.id,\n  number: numero ? numero + '@s.whatsapp.net' : '',\n  telefono_valido: !!numero,\n  phone: numero ? '+' + numero : phone + ' ⚠️ número no válido, llámale a mano',\n  first_name: firstName,\n  full_name: fullName,\n  email: r.email || '',\n  anuncio: r.ad_name || '',\n  resumen\n} };"
+      },
+      "id": "c1",
+      "name": "Preparar datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "notes": "Why Code: normaliza el teléfono de Meta (p:+34...) a formato WhatsApp, saca el nombre de pila y junta las respuestas del formulario en un resumen."
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "moulgorra",
+        "remoteJid": "=34612575083@s.whatsapp.net",
+        "messageText": "=🔥 Nuevo lead · Diagnóstico gratis\n\nAnuncio: {{ $('Preparar datos').item.json.anuncio }}\nNombre: {{ $('Preparar datos').item.json.full_name }}\nTeléfono: {{ $('Preparar datos').item.json.phone }}\nEmail: {{ $('Preparar datos').item.json.email }}\n\n{{ $('Preparar datos').item.json.resumen }}",
+        "options_message": {
+          "delay": 1000
+        }
+      },
+      "id": "e1",
+      "name": "Avisarme por WhatsApp",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        688,
+        -128
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "personal",
+        "remoteJid": "={{ $('Preparar datos').item.json.number }}",
+        "messageText": "=Hola {{ $('Preparar datos').item.json.first_name }}, soy Abde👋\n\nHe recibido tu solicitud del diagnóstico gratuito. Son 30 minutos en los que vemos dónde pierde horas y dinero tu negocio y qué te haría falta.\n\n¿Te vendría bien que lo hagamos esta semana? Dime qué día y a qué hora te encaja mejor y lo cuadro yo.",
+        "options_message": {
+          "delay": 1200
+        }
+      },
+      "id": "e2",
+      "name": "WhatsApp al lead",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        688,
+        128
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "list",
+          "cachedResultName": "Leads Meta · Abde IA · Diagnóstico gratis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1694102772,
+          "mode": "list",
+          "cachedResultName": "Leads 2k-15k",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg/edit#gid=1694102772"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "4ff18a56-6c98-4429-9abb-31b6b586f40d",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {}
+    }
+  ],
+  "origin": "n8n",
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "id": "l:prueba-n8n",
+          "created_time": "2026-12-14T01:00:00+01:00",
+          "ad_id": "",
+          "ad_name": "Prueba n8n",
+          "adset_id": "",
+          "adset_name": "",
+          "campaign_id": "",
+          "campaign_name": "",
+          "form_id": "f:2706568743096506",
+          "form_name": "Diagnóstico gratis · Abde IA · mayor intención",
+          "is_organic": "",
+          "platform": "fb",
+          "equipo": "2-5",
+          "facturacion": "50k_150k",
+          "herramientas": "excel_y_whatsapp",
+          "inversion": "si",
+          "tipo_negocio": "clinica",
+          "dolor": "responder_mensajes",
+          "full_name": "Abde Prueba",
+          "phone_number": "p:+34612575083",
+          "email": "prueba@ejemplo.com",
+          "lead_status": "CREATED"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "repo": {
+    "owner": "abdeidr",
+    "name": "n8n"
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "binaryMode": "separate"
+  },
+  "shared": [
+    {
+      "updatedAt": "2026-12-13T23:48:23.893Z",
+      "createdAt": "2026-12-13T23:48:23.893Z",
+      "role": "workflow:owner",
+      "workflowId": "1FrxmCuTnfvC8kaU",
+      "projectId": "xdZYvePgLSibegaD"
+    }
+  ],
+  "staticData": {
+    "node:Cada minuto": {
+      "recurrenceRules": []
+    },
+    "node:Google Sheets Trigger": {
+      "documentId": "1NkkeHdgEWBCyCnBUm-IWZgQWpPxfFn4cdo4O-scCkeg",
+      "sheetId": 1694102772,
+      "lastIndexChecked": 1
+    }
+  },
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-12-14T00:02:48.056Z",
+  "versionId": "851870a9-cf24-4a64-92dd-bb1eaa1da492"
+}
