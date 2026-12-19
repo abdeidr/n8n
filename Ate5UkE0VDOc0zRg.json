@@ -1,0 +1,1232 @@
+{
+  "active": true,
+  "activeVersion": {
+    "updatedAt": "2026-12-18T23:13:04.000Z",
+    "createdAt": "2026-12-18T23:12:58.726Z",
+    "versionId": "da079d4e-8daf-4202-a1e7-438f20b1938c",
+    "workflowId": "Ate5UkE0VDOc0zRg",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "oficina-ia-respuestas",
+          "options": {}
+        },
+        "id": "r1",
+        "name": "Webhook Evolution (MESSAGES_UPSERT)",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          -1200,
+          304
+        ],
+        "webhookId": "REDACTED"
+      },
+      {
+        "parameters": {
+          "jsCode": "const out = [];\nfor (const it of $input.all()) {\n  const b = it.json.body || it.json;\n  if (String(b.event || '').toLowerCase().replace('_','.') !== 'messages.upsert') continue;\n  const d = Array.isArray(b.data) ? b.data[0] : (b.data || {});\n  const key = d.key || {};\n  if (key.fromMe) continue;\n  const cands = [key.remoteJidAlt, key.senderPn, key.remoteJid].filter(Boolean);\n  const jid = cands.find(j => String(j).endsWith('@s.whatsapp.net'));\n  if (!jid) continue; // grupos, estados o sin número real\n  const m = d.message || {};\n  const texto = m.conversation || (m.extendedTextMessage && m.extendedTextMessage.text) || (m.imageMessage && m.imageMessage.caption) || (m.audioMessage ? '[audio]' : '') || (m.buttonsResponseMessage && m.buttonsResponseMessage.selectedDisplayText) || '';\n  if (!texto) continue;\n  out.push({ json: { jid, texto: String(texto).slice(0, 1500), nombre: d.pushName || '' } });\n}\nreturn out;"
+        },
+        "id": "r2",
+        "name": "Solo mensajes de texto entrantes",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -976,
+          304
+        ],
+        "notes": "Why Code: el payload de Evolution trae el texto en varios sitios (conversation, extendedTextMessage, caption) y el número puede venir como @lid con el real en remoteJidAlt/senderPn; un Code corto sustituye 4-5 nodos."
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "WhatsApp",
+                "lookupValue": "={{ $json.jid }}"
+              }
+            ]
+          },
+          "options": {
+            "returnFirstMatch": true
+          }
+        },
+        "id": "r3",
+        "name": "Buscar en la hoja",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          -768,
+          304
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": false,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "d1",
+                "leftValue": "={{ $json.Estado }}",
+                "rightValue": "descartado",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEquals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "r4",
+        "name": "¿Ya descartado?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -544,
+          304
+        ]
+      },
+      {
+        "parameters": {
+          "inputText": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+          "categories": {
+            "categories": [
+              {
+                "category": "automatico",
+                "description": "Respuesta automática del negocio, no escrita por una persona contestando a la propuesta: saludo de empresa, 'gracias por contactar, te responderemos lo antes posible', mensaje de ausencia o fuera de horario, horarios, menú de opciones, enlace de reserva o catálogo, firma corporativa."
+              },
+              {
+                "category": "interesado",
+                "description": "Una persona responde con interés o acepta: sí, vale, mándamelo, pásamelo, adelante, cuéntame, envíalo, soy yo el dueño y quiero verlo, pregunta precio o cómo funciona con tono positivo, propone hablar o llamar."
+              },
+              {
+                "category": "descartado",
+                "description": "Rechaza o pide que no se le escriba: no gracias, no nos interesa, ya tenemos a alguien, no escribas más, spam, bórrame, dé de baja, respuesta molesta u hostil."
+              },
+              {
+                "category": "duda",
+                "description": "Persona real que contesta pero sin decir sí ni no: pregunta quién eres o de qué empresa, qué es esto, dice que se lo pasa al responsable o que el dueño no está, da otro teléfono o email, manda un audio."
+              }
+            ]
+          },
+          "options": {
+            "fallback": "other",
+            "systemPromptTemplate": "Clasificas la respuesta de WhatsApp de un negocio español al que se le ofreció enviarle un análisis corto. Si dudas entre 'automatico' y otra categoría y el texto parece plantilla de empresa, elige 'automatico'. Si dudas entre 'interesado' y 'duda', elige 'duda'. Please classify the text provided by the user into one of the following categories: {categories}, and use the provided formatting instructions below. Don't explain, and only output the json."
+          }
+        },
+        "id": "r5",
+        "name": "Clasificar respuesta (IA)",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1.1,
+        "position": [
+          -304,
+          288
+        ]
+      },
+      {
+        "parameters": {
+          "model": "gpt-4.1-mini",
+          "options": {
+            "temperature": 0
+          }
+        },
+        "id": "r6",
+        "name": "OpenAI (gpt-4.1-mini)",
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+        "typeVersion": 1,
+        "position": [
+          -368,
+          560
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $('Buscar en la hoja').item.json.row_number }}",
+              "Estado": "interesado",
+              "Respuesta": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+              "Próxima acción / recordatorio": "={{ 'Mandar PDF (' + $now.setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + ')' }}"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              },
+              {
+                "id": "Estado",
+                "displayName": "Estado",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Respuesta",
+                "displayName": "Respuesta",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Próxima acción / recordatorio",
+                "displayName": "Próxima acción / recordatorio",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "r7",
+        "name": "Marcar interesado",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          112,
+          64
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $('Buscar en la hoja').item.json.row_number }}",
+              "Estado": "descartado",
+              "Respuesta": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+              "Próxima acción / recordatorio": "No volver a escribir"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              },
+              {
+                "id": "Estado",
+                "displayName": "Estado",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Respuesta",
+                "displayName": "Respuesta",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Próxima acción / recordatorio",
+                "displayName": "Próxima acción / recordatorio",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "r8",
+        "name": "Marcar descartado",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          112,
+          272
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $('Buscar en la hoja').item.json.row_number }}",
+              "Estado": "contestó",
+              "Respuesta": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+              "Próxima acción / recordatorio": "Contestar a mano"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              },
+              {
+                "id": "Estado",
+                "displayName": "Estado",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Respuesta",
+                "displayName": "Respuesta",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Próxima acción / recordatorio",
+                "displayName": "Próxima acción / recordatorio",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "r9",
+        "name": "Marcar contestó (revisar tú)",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          112,
+          464
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "moulgorra",
+          "remoteJid": "34612575083@s.whatsapp.net",
+          "messageText": "={{ '📩 ' + $('Buscar en la hoja').item.json['Negocio'] + ' (' + $json.Estado + ')\\n\\n«' + $('Solo mensajes de texto entrantes').item.json.texto + '»\\n\\nwa.me/' + $('Solo mensajes de texto entrantes').item.json.jid.split('@')[0] }}",
+          "options_message": {}
+        },
+        "id": "r10",
+        "name": "Avisarme por WhatsApp",
+        "type": "n8n-nodes-evolution-api.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          448,
+          96
+        ],
+        "credentials": {},
+        "onError": "continueRegularOutput",
+        "notes": "Pon tu número personal en remoteJid (34XXXXXXXXX@s.whatsapp.net) y activa el nodo."
+      }
+    ],
+    "connections": {
+      "Webhook Evolution (MESSAGES_UPSERT)": {
+        "main": [
+          [
+            {
+              "node": "Solo mensajes de texto entrantes",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Solo mensajes de texto entrantes": {
+        "main": [
+          [
+            {
+              "node": "Buscar en la hoja",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Buscar en la hoja": {
+        "main": [
+          [
+            {
+              "node": "¿Ya descartado?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "¿Ya descartado?": {
+        "main": [
+          [
+            {
+              "node": "Clasificar respuesta (IA)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      },
+      "OpenAI (gpt-4.1-mini)": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Clasificar respuesta (IA)",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Clasificar respuesta (IA)": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Marcar interesado",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Marcar descartado",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Marcar contestó (revisar tú)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Marcar contestó (revisar tú)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Marcar interesado": {
+        "main": [
+          [
+            {
+              "node": "Avisarme por WhatsApp",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Marcar contestó (revisar tú)": {
+        "main": [
+          [
+            {
+              "node": "Avisarme por WhatsApp",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "abdelilah  idrissi",
+    "name": "Version da079d4e",
+    "description": "",
+    "autosaved": true
+  },
+  "activeVersionId": "da079d4e-8daf-4202-a1e7-438f20b1938c",
+  "connections": {
+    "Webhook Evolution (MESSAGES_UPSERT)": {
+      "main": [
+        [
+          {
+            "node": "Solo mensajes de texto entrantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo mensajes de texto entrantes": {
+      "main": [
+        [
+          {
+            "node": "Buscar en la hoja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en la hoja": {
+      "main": [
+        [
+          {
+            "node": "¿Ya descartado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya descartado?": {
+      "main": [
+        [
+          {
+            "node": "Clasificar respuesta (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI (gpt-4.1-mini)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificar respuesta (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar respuesta (IA)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Marcar interesado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar descartado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar contestó (revisar tú)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar contestó (revisar tú)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar interesado": {
+      "main": [
+        [
+          {
+            "node": "Avisarme por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar contestó (revisar tú)": {
+      "main": [
+        [
+          {
+            "node": "Avisarme por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-12-18T22:39:31.468Z",
+  "id": "Ate5UkE0VDOc0zRg",
+  "isArchived": false,
+  "meta": null,
+  "name": "02 · Oficina IA · Respuestas WhatsApp (filtro IA → interesado / descartado)",
+  "nodeGroups": [],
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "oficina-ia-respuestas",
+        "options": {}
+      },
+      "id": "r1",
+      "name": "Webhook Evolution (MESSAGES_UPSERT)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1200,
+        304
+      ],
+      "webhookId": "REDACTED"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const it of $input.all()) {\n  const b = it.json.body || it.json;\n  if (String(b.event || '').toLowerCase().replace('_','.') !== 'messages.upsert') continue;\n  const d = Array.isArray(b.data) ? b.data[0] : (b.data || {});\n  const key = d.key || {};\n  if (key.fromMe) continue;\n  const cands = [key.remoteJidAlt, key.senderPn, key.remoteJid].filter(Boolean);\n  const jid = cands.find(j => String(j).endsWith('@s.whatsapp.net'));\n  if (!jid) continue; // grupos, estados o sin número real\n  const m = d.message || {};\n  const texto = m.conversation || (m.extendedTextMessage && m.extendedTextMessage.text) || (m.imageMessage && m.imageMessage.caption) || (m.audioMessage ? '[audio]' : '') || (m.buttonsResponseMessage && m.buttonsResponseMessage.selectedDisplayText) || '';\n  if (!texto) continue;\n  out.push({ json: { jid, texto: String(texto).slice(0, 1500), nombre: d.pushName || '' } });\n}\nreturn out;"
+      },
+      "id": "r2",
+      "name": "Solo mensajes de texto entrantes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -976,
+        304
+      ],
+      "notes": "Why Code: el payload de Evolution trae el texto en varios sitios (conversation, extendedTextMessage, caption) y el número puede venir como @lid con el real en remoteJidAlt/senderPn; un Code corto sustituye 4-5 nodos."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "WhatsApp",
+              "lookupValue": "={{ $json.jid }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "id": "r3",
+      "name": "Buscar en la hoja",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -768,
+        304
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1",
+              "leftValue": "={{ $json.Estado }}",
+              "rightValue": "descartado",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "r4",
+      "name": "¿Ya descartado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -544,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "automatico",
+              "description": "Respuesta automática del negocio, no escrita por una persona contestando a la propuesta: saludo de empresa, 'gracias por contactar, te responderemos lo antes posible', mensaje de ausencia o fuera de horario, horarios, menú de opciones, enlace de reserva o catálogo, firma corporativa."
+            },
+            {
+              "category": "interesado",
+              "description": "Una persona responde con interés o acepta: sí, vale, mándamelo, pásamelo, adelante, cuéntame, envíalo, soy yo el dueño y quiero verlo, pregunta precio o cómo funciona con tono positivo, propone hablar o llamar."
+            },
+            {
+              "category": "descartado",
+              "description": "Rechaza o pide que no se le escriba: no gracias, no nos interesa, ya tenemos a alguien, no escribas más, spam, bórrame, dé de baja, respuesta molesta u hostil."
+            },
+            {
+              "category": "duda",
+              "description": "Persona real que contesta pero sin decir sí ni no: pregunta quién eres o de qué empresa, qué es esto, dice que se lo pasa al responsable o que el dueño no está, da otro teléfono o email, manda un audio."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other",
+          "systemPromptTemplate": "Clasificas la respuesta de WhatsApp de un negocio español al que se le ofreció enviarle un análisis corto. Si dudas entre 'automatico' y otra categoría y el texto parece plantilla de empresa, elige 'automatico'. Si dudas entre 'interesado' y 'duda', elige 'duda'. Please classify the text provided by the user into one of the following categories: {categories}, and use the provided formatting instructions below. Don't explain, and only output the json."
+        }
+      },
+      "id": "r5",
+      "name": "Clasificar respuesta (IA)",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -304,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4.1-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "r6",
+      "name": "OpenAI (gpt-4.1-mini)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        560
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Buscar en la hoja').item.json.row_number }}",
+            "Estado": "interesado",
+            "Respuesta": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+            "Próxima acción / recordatorio": "={{ 'Mandar PDF (' + $now.setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + ')' }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Respuesta",
+              "displayName": "Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Próxima acción / recordatorio",
+              "displayName": "Próxima acción / recordatorio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r7",
+      "name": "Marcar interesado",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        112,
+        64
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Buscar en la hoja').item.json.row_number }}",
+            "Estado": "descartado",
+            "Respuesta": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+            "Próxima acción / recordatorio": "No volver a escribir"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Respuesta",
+              "displayName": "Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Próxima acción / recordatorio",
+              "displayName": "Próxima acción / recordatorio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r8",
+      "name": "Marcar descartado",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        112,
+        272
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Buscar en la hoja').item.json.row_number }}",
+            "Estado": "contestó",
+            "Respuesta": "={{ $('Solo mensajes de texto entrantes').item.json.texto }}",
+            "Próxima acción / recordatorio": "Contestar a mano"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Respuesta",
+              "displayName": "Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Próxima acción / recordatorio",
+              "displayName": "Próxima acción / recordatorio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r9",
+      "name": "Marcar contestó (revisar tú)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        112,
+        464
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "moulgorra",
+        "remoteJid": "34612575083@s.whatsapp.net",
+        "messageText": "={{ '📩 ' + $('Buscar en la hoja').item.json['Negocio'] + ' (' + $json.Estado + ')\\n\\n«' + $('Solo mensajes de texto entrantes').item.json.texto + '»\\n\\nwa.me/' + $('Solo mensajes de texto entrantes').item.json.jid.split('@')[0] }}",
+        "options_message": {}
+      },
+      "id": "r10",
+      "name": "Avisarme por WhatsApp",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        448,
+        96
+      ],
+      "credentials": {},
+      "onError": "continueRegularOutput",
+      "notes": "Pon tu número personal en remoteJid (34XXXXXXXXX@s.whatsapp.net) y activa el nodo."
+    }
+  ],
+  "origin": "n8n",
+  "pinData": {
+    "Webhook Evolution (MESSAGES_UPSERT)": [
+      {
+        "json": {
+          "headers": {
+            "host": "personal-n8n.rk9l1c.easypanel.host",
+            "user-agent": "axios/1.13.2",
+            "content-length": "1497",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "content-type": "application/json",
+            "x-forwarded-for": "172.18.0.1",
+            "x-forwarded-host": "personal-n8n.rk9l1c.easypanel.host",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "40a50df4dcb4",
+            "x-real-ip": "172.18.0.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "event": "messages.upsert",
+            "instance": "moulgorra",
+            "data": {
+              "key": {
+                "remoteJid": "34612575083@s.whatsapp.net",
+                "remoteJidAlt": "34612575083@s.whatsapp.net",
+                "fromMe": false,
+                "id": "AC6A4FBD3549FE469BB7CCA0370F31D2",
+                "participant": "",
+                "addressingMode": "lid"
+              },
+              "pushName": "Abde Idrissi",
+              "status": "DELIVERY_ACK",
+              "message": {
+                "conversation": "Vale me parece bien",
+                "messageContextInfo": {
+                  "threadId": [],
+                  "deviceListMetadata": {
+                    "senderKeyIndexes": [],
+                    "recipientKeyIndexes": [],
+                    "senderKeyHash": {
+                      "0": 98,
+                      "1": 21,
+                      "2": 244,
+                      "3": 138,
+                      "4": 140,
+                      "5": 78,
+                      "6": 158,
+                      "7": 154,
+                      "8": 60,
+                      "9": 255
+                    },
+                    "senderTimestamp": {
+                      "low": 1797206336,
+                      "high": 0,
+                      "unsigned": true
+                    },
+                    "recipientKeyHash": {
+                      "0": 145,
+                      "1": 202,
+                      "2": 17,
+                      "3": 147,
+                      "4": 233,
+                      "5": 59,
+                      "6": 89,
+                      "7": 243,
+                      "8": 176,
+                      "9": 139
+                    },
+                    "recipientTimestamp": {
+                      "low": 1796902427,
+                      "high": 0,
+                      "unsigned": true
+                    }
+                  },
+                  "deviceListMetadataVersion": 2,
+                  "messageSecret": {
+                    "0": 247,
+                    "1": 51,
+                    "2": 160,
+                    "3": 234,
+                    "4": 173,
+                    "5": 187,
+                    "6": 152,
+                    "7": 121,
+                    "8": 255,
+                    "9": 173,
+                    "10": 1,
+                    "11": 6,
+                    "12": 151,
+                    "13": 230,
+                    "14": 151,
+                    "15": 215,
+                    "16": 94,
+                    "17": 216,
+                    "18": 242,
+                    "19": 217,
+                    "20": 203,
+                    "21": 159,
+                    "22": 170,
+                    "23": 93,
+                    "24": 47,
+                    "25": 226,
+                    "26": 161,
+                    "27": 0,
+                    "28": 80,
+                    "29": 163,
+                    "30": 197,
+                    "31": 57
+                  }
+                }
+              },
+              "messageType": "conversation",
+              "messageTimestamp": 1797635523,
+              "instanceId": "03168480-8e7b-4041-b7ee-55a438b13c66",
+              "source": "android"
+            },
+            "destination": "https://personal-n8n.rk9l1c.easypanel.host/webhook/oficina-ia-respuestas",
+            "date_time": "2026-12-18T20:12:03.906Z",
+            "sender": "34641632942@s.whatsapp.net",
+            "server_url": "https://personal-evolution-api.rk9l1c.easypanel.host",
+            "apikey": "3CE48E388AA2-466D-A135-68C5E327E193"
+          },
+          "webhookUrl": "https://personal-n8n.rk9l1c.easypanel.host/webhook/oficina-ia-respuestas",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "repo": {
+    "owner": "abdeidr",
+    "name": "n8n"
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "binaryMode": "separate"
+  },
+  "shared": [
+    {
+      "updatedAt": "2026-12-18T22:39:31.473Z",
+      "createdAt": "2026-12-18T22:39:31.473Z",
+      "role": "workflow:owner",
+      "workflowId": "Ate5UkE0VDOc0zRg",
+      "projectId": "xdZYvePgLSibegaD"
+    }
+  ],
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-12-18T23:12:58.722Z",
+  "versionId": "da079d4e-8daf-4202-a1e7-438f20b1938c"
+}
