@@ -1,0 +1,1382 @@
+{
+  "active": true,
+  "activeVersion": {
+    "updatedAt": "2026-12-18T23:15:58.367Z",
+    "createdAt": "2026-12-18T23:15:58.367Z",
+    "versionId": "cbf13f97-5b28-40a1-92f0-f20e3ae46fb8",
+    "workflowId": "sRNE5ZRIr8NJWaTr",
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "cronExpression",
+                "expression": "0 0 10,13,17 * * 1-6"
+              }
+            ]
+          }
+        },
+        "id": "t1",
+        "name": "10:00, 13:00 y 17:00 (L-S, Madrid)",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          -1408,
+          304
+        ]
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "Estado",
+                "lookupValue": "mensaje listo"
+              },
+              {
+                "lookupColumn": "Aprobado (sí/no)",
+                "lookupValue": "sí"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "t2",
+        "name": "Leer aprobados",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          -1184,
+          304
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "maxItems": 20
+        },
+        "id": "t3",
+        "name": "Máximo 10",
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          -960,
+          304
+        ]
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "id": "t4",
+        "name": "Bucle uno a uno",
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          -736,
+          304
+        ]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "a1",
+                "name": "movil",
+                "value": "={{ String($json['WhatsApp'] || '').trim() }}",
+                "type": "string"
+              },
+              {
+                "id": "a2",
+                "name": "m1",
+                "value": "={{ String($json['Mensaje primer contacto'] || '').split('[2]')[0].replace('[1]','').trim() }}",
+                "type": "string"
+              },
+              {
+                "id": "a3",
+                "name": "m2",
+                "value": "={{ (String($json['Mensaje primer contacto'] || '').split('[2]')[1] || '').trim() }}",
+                "type": "string"
+              },
+              {
+                "id": "a4",
+                "name": "fila",
+                "value": "={{ $json.row_number }}",
+                "type": "number"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "t5",
+        "name": "Preparar [1] y [2]",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -528,
+          160
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "c1",
+                "leftValue": "={{ $json.movil }}",
+                "rightValue": "@s.whatsapp.net",
+                "operator": {
+                  "type": "string",
+                  "operation": "endsWith"
+                }
+              },
+              {
+                "id": "c2",
+                "leftValue": "={{ $json.m1 }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "t6",
+        "name": "¿WhatsApp y mensaje?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -304,
+          160
+        ]
+      },
+      {
+        "parameters": {
+          "amount": "={{ Math.floor(Math.random() * 180) + 180 }}"
+        },
+        "id": "t7",
+        "name": "Pausa aleatoria (3-6 min)",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          -96,
+          0
+        ],
+        "webhookId": "REDACTED"
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "moulgorra",
+          "remoteJid": "={{ $('Preparar [1] y [2]').item.json.movil }}",
+          "messageText": "={{ $('Preparar [1] y [2]').item.json.m1 }}",
+          "options_message": {}
+        },
+        "id": "t8",
+        "name": "Enviar [1]",
+        "type": "n8n-nodes-evolution-api.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          144,
+          128
+        ],
+        "credentials": {},
+        "onError": "continueErrorOutput"
+      },
+      {
+        "parameters": {
+          "amount": "={{ Math.floor(Math.random() * 17) + 8 }}"
+        },
+        "id": "t9",
+        "name": "Pausa como si escribiera (8-25 s)",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          384,
+          32
+        ],
+        "webhookId": "REDACTED"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "c3",
+                "leftValue": "={{ $('Preparar [1] y [2]').item.json.m2 }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "t10",
+        "name": "¿Hay [2]?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          592,
+          48
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "moulgorra",
+          "remoteJid": "={{ $('Preparar [1] y [2]').item.json.movil }}",
+          "messageText": "={{ $('Preparar [1] y [2]').item.json.m2 }}",
+          "options_message": {}
+        },
+        "id": "t11",
+        "name": "Enviar [2]",
+        "type": "n8n-nodes-evolution-api.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          800,
+          -48
+        ],
+        "credentials": {},
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $('Preparar [1] y [2]').item.json.fila }}",
+              "Estado": "enviado",
+              "Fecha envío": "={{ $now.setZone('Europe/Madrid').toFormat('dd/MM/yyyy HH:mm') }}"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              },
+              {
+                "id": "Estado",
+                "displayName": "Estado",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Fecha envío",
+                "displayName": "Fecha envío",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "t12",
+        "name": "Marcar enviado",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          1040,
+          48
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $('Preparar [1] y [2]').item.json.fila }}",
+              "Estado": "error",
+              "Próxima acción / recordatorio": "={{ 'Error de envío ' + $now.setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + ': revisar número' }}"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              },
+              {
+                "id": "Estado",
+                "displayName": "Estado",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Próxima acción / recordatorio",
+                "displayName": "Próxima acción / recordatorio",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "t13",
+        "name": "Marcar error",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          368,
+          304
+        ],
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "[REDACTED]",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Tandas",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $json.fila }}",
+              "Estado": "revisar",
+              "Próxima acción / recordatorio": "Sin WhatsApp válido o sin mensaje"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              },
+              {
+                "id": "Estado",
+                "displayName": "Estado",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Próxima acción / recordatorio",
+                "displayName": "Próxima acción / recordatorio",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "t14",
+        "name": "Marcar revisar",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "position": [
+          -80,
+          368
+        ],
+        "credentials": {}
+      }
+    ],
+    "connections": {
+      "10:00, 13:00 y 17:00 (L-S, Madrid)": {
+        "main": [
+          [
+            {
+              "node": "Leer aprobados",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Leer aprobados": {
+        "main": [
+          [
+            {
+              "node": "Máximo 10",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Máximo 10": {
+        "main": [
+          [
+            {
+              "node": "Bucle uno a uno",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Bucle uno a uno": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Preparar [1] y [2]",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar [1] y [2]": {
+        "main": [
+          [
+            {
+              "node": "¿WhatsApp y mensaje?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "¿WhatsApp y mensaje?": {
+        "main": [
+          [
+            {
+              "node": "Pausa aleatoria (3-6 min)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Marcar revisar",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pausa aleatoria (3-6 min)": {
+        "main": [
+          [
+            {
+              "node": "Enviar [1]",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Enviar [1]": {
+        "main": [
+          [
+            {
+              "node": "Pausa como si escribiera (8-25 s)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Marcar error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pausa como si escribiera (8-25 s)": {
+        "main": [
+          [
+            {
+              "node": "¿Hay [2]?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "¿Hay [2]?": {
+        "main": [
+          [
+            {
+              "node": "Enviar [2]",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Marcar enviado",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Enviar [2]": {
+        "main": [
+          [
+            {
+              "node": "Marcar enviado",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Marcar enviado": {
+        "main": [
+          [
+            {
+              "node": "Bucle uno a uno",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Marcar error": {
+        "main": [
+          [
+            {
+              "node": "Bucle uno a uno",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Marcar revisar": {
+        "main": [
+          [
+            {
+              "node": "Bucle uno a uno",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "abdelilah  idrissi",
+    "name": null,
+    "description": null,
+    "autosaved": false
+  },
+  "activeVersionId": "cbf13f97-5b28-40a1-92f0-f20e3ae46fb8",
+  "connections": {
+    "10:00, 13:00 y 17:00 (L-S, Madrid)": {
+      "main": [
+        [
+          {
+            "node": "Leer aprobados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer aprobados": {
+      "main": [
+        [
+          {
+            "node": "Máximo 10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Máximo 10": {
+      "main": [
+        [
+          {
+            "node": "Bucle uno a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bucle uno a uno": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Preparar [1] y [2]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar [1] y [2]": {
+      "main": [
+        [
+          {
+            "node": "¿WhatsApp y mensaje?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿WhatsApp y mensaje?": {
+      "main": [
+        [
+          {
+            "node": "Pausa aleatoria (3-6 min)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa aleatoria (3-6 min)": {
+      "main": [
+        [
+          {
+            "node": "Enviar [1]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar [1]": {
+      "main": [
+        [
+          {
+            "node": "Pausa como si escribiera (8-25 s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa como si escribiera (8-25 s)": {
+      "main": [
+        [
+          {
+            "node": "¿Hay [2]?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay [2]?": {
+      "main": [
+        [
+          {
+            "node": "Enviar [2]",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar [2]": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar enviado": {
+      "main": [
+        [
+          {
+            "node": "Bucle uno a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar error": {
+      "main": [
+        [
+          {
+            "node": "Bucle uno a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar revisar": {
+      "main": [
+        [
+          {
+            "node": "Bucle uno a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-12-18T22:38:45.967Z",
+  "id": "sRNE5ZRIr8NJWaTr",
+  "isArchived": false,
+  "meta": null,
+  "name": "01 · Oficina IA · Envío de tanda WhatsApp (10 por franja)",
+  "nodeGroups": [],
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 10,13,17 * * 1-6"
+            }
+          ]
+        }
+      },
+      "id": "t1",
+      "name": "10:00, 13:00 y 17:00 (L-S, Madrid)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1408,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Estado",
+              "lookupValue": "mensaje listo"
+            },
+            {
+              "lookupColumn": "Aprobado (sí/no)",
+              "lookupValue": "sí"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t2",
+      "name": "Leer aprobados",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -1184,
+        304
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "maxItems": 20
+      },
+      "id": "t3",
+      "name": "Máximo 10",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "t4",
+      "name": "Bucle uno a uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -736,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "movil",
+              "value": "={{ String($json['WhatsApp'] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "m1",
+              "value": "={{ String($json['Mensaje primer contacto'] || '').split('[2]')[0].replace('[1]','').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "m2",
+              "value": "={{ (String($json['Mensaje primer contacto'] || '').split('[2]')[1] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "fila",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t5",
+      "name": "Preparar [1] y [2]",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -528,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.movil }}",
+              "rightValue": "@s.whatsapp.net",
+              "operator": {
+                "type": "string",
+                "operation": "endsWith"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.m1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "t6",
+      "name": "¿WhatsApp y mensaje?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * 180) + 180 }}"
+      },
+      "id": "t7",
+      "name": "Pausa aleatoria (3-6 min)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        0
+      ],
+      "webhookId": "REDACTED"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "moulgorra",
+        "remoteJid": "={{ $('Preparar [1] y [2]').item.json.movil }}",
+        "messageText": "={{ $('Preparar [1] y [2]').item.json.m1 }}",
+        "options_message": {}
+      },
+      "id": "t8",
+      "name": "Enviar [1]",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        144,
+        128
+      ],
+      "credentials": {},
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * 17) + 8 }}"
+      },
+      "id": "t9",
+      "name": "Pausa como si escribiera (8-25 s)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        384,
+        32
+      ],
+      "webhookId": "REDACTED"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $('Preparar [1] y [2]').item.json.m2 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "t10",
+      "name": "¿Hay [2]?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "moulgorra",
+        "remoteJid": "={{ $('Preparar [1] y [2]').item.json.movil }}",
+        "messageText": "={{ $('Preparar [1] y [2]').item.json.m2 }}",
+        "options_message": {}
+      },
+      "id": "t11",
+      "name": "Enviar [2]",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -48
+      ],
+      "credentials": {},
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Preparar [1] y [2]').item.json.fila }}",
+            "Estado": "enviado",
+            "Fecha envío": "={{ $now.setZone('Europe/Madrid').toFormat('dd/MM/yyyy HH:mm') }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fecha envío",
+              "displayName": "Fecha envío",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t12",
+      "name": "Marcar enviado",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1040,
+        48
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Preparar [1] y [2]').item.json.fila }}",
+            "Estado": "error",
+            "Próxima acción / recordatorio": "={{ 'Error de envío ' + $now.setZone('Europe/Madrid').toFormat('dd/MM HH:mm') + ': revisar número' }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Próxima acción / recordatorio",
+              "displayName": "Próxima acción / recordatorio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t13",
+      "name": "Marcar error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        368,
+        304
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tandas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.fila }}",
+            "Estado": "revisar",
+            "Próxima acción / recordatorio": "Sin WhatsApp válido o sin mensaje"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Próxima acción / recordatorio",
+              "displayName": "Próxima acción / recordatorio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t14",
+      "name": "Marcar revisar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -80,
+        368
+      ],
+      "credentials": {}
+    }
+  ],
+  "origin": "n8n",
+  "pinData": {
+    "10:00, 13:00 y 17:00 (L-V, Madrid)": [
+      {
+        "json": {
+          "timestamp": "2026-12-19T00:03:42.298+01:00",
+          "Readable date": "December 19th 2026, 12:03:42 am",
+          "Readable time": "12:03:42 am",
+          "Day of week": "Saturday",
+          "Year": "2026",
+          "Month": "December",
+          "Day of month": "19",
+          "Hour": "00",
+          "Minute": "03",
+          "Second": "42",
+          "Timezone": "Europe/Madrid (UTC+01:00)"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "repo": {
+    "owner": "abdeidr",
+    "name": "n8n"
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "binaryMode": "separate"
+  },
+  "shared": [
+    {
+      "updatedAt": "2026-12-18T22:38:45.979Z",
+      "createdAt": "2026-12-18T22:38:45.979Z",
+      "role": "workflow:owner",
+      "workflowId": "sRNE5ZRIr8NJWaTr",
+      "projectId": "xdZYvePgLSibegaD"
+    }
+  ],
+  "staticData": {
+    "node:10:00, 13:00 y 17:00 (L-V, Madrid)": {
+      "recurrenceRules": []
+    },
+    "node:10:00, 13:00 y 17:00 (L-S, Madrid)": {
+      "recurrenceRules": []
+    }
+  },
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-12-18T23:15:58.335Z",
+  "versionId": "cbf13f97-5b28-40a1-92f0-f20e3ae46fb8"
+}
