@@ -1,9 +1,9 @@
 {
   "active": true,
   "activeVersion": {
-    "updatedAt": "2026-12-18T23:15:58.367Z",
-    "createdAt": "2026-12-18T23:15:58.367Z",
-    "versionId": "cbf13f97-5b28-40a1-92f0-f20e3ae46fb8",
+    "updatedAt": "2026-12-19T15:43:51.000Z",
+    "createdAt": "2026-12-19T15:43:44.886Z",
+    "versionId": "f761df74-87e0-4ce7-a8af-aff476e4859e",
     "workflowId": "sRNE5ZRIr8NJWaTr",
     "nodes": [
       {
@@ -12,7 +12,7 @@
             "interval": [
               {
                 "field": "cronExpression",
-                "expression": "0 0 10,13,17 * * 1-6"
+                "expression": "0 0 10,13,19 * * 1-6"
               }
             ]
           }
@@ -660,11 +660,11 @@
     },
     "nodeGroups": [],
     "authors": "abdelilah  idrissi",
-    "name": null,
-    "description": null,
-    "autosaved": false
+    "name": "Version f761df74",
+    "description": "",
+    "autosaved": true
   },
-  "activeVersionId": "cbf13f97-5b28-40a1-92f0-f20e3ae46fb8",
+  "activeVersionId": "f761df74-87e0-4ce7-a8af-aff476e4859e",
   "connections": {
     "10:00, 13:00 y 17:00 (L-S, Madrid)": {
       "main": [
@@ -856,7 +856,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 0 10,13,17 * * 1-6"
+              "expression": "0 0 10,13,19 * * 1-6"
             }
           ]
         }
@@ -1377,6 +1377,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-12-18T23:15:58.335Z",
-  "versionId": "cbf13f97-5b28-40a1-92f0-f20e3ae46fb8"
+  "updatedAt": "2026-12-19T15:43:44.883Z",
+  "versionId": "f761df74-87e0-4ce7-a8af-aff476e4859e"
 }
