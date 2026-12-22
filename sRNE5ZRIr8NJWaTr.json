@@ -1345,6 +1345,26 @@
           "item": 0
         }
       }
+    ],
+    "10:00, 13:00 y 17:00 (L-S, Madrid)": [
+      {
+        "json": {
+          "timestamp": "2026-12-21T13:00:00.022+01:00",
+          "Readable date": "December 21st 2026, 1:00:00 pm",
+          "Readable time": "1:00:00 pm",
+          "Day of week": "Monday",
+          "Year": "2026",
+          "Month": "December",
+          "Day of month": "21",
+          "Hour": "13",
+          "Minute": "00",
+          "Second": "00",
+          "Timezone": "Europe/Madrid (UTC+01:00)"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
     ]
   },
   "repo": {
@@ -1377,6 +1397,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-12-19T15:43:44.883Z",
+  "updatedAt": "2026-12-21T15:21:17.993Z",
   "versionId": "f761df74-87e0-4ce7-a8af-aff476e4859e"
 }
