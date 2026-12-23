@@ -1,9 +1,9 @@
 {
   "active": true,
   "activeVersion": {
-    "updatedAt": "2026-12-19T15:43:51.000Z",
-    "createdAt": "2026-12-19T15:43:44.886Z",
-    "versionId": "f761df74-87e0-4ce7-a8af-aff476e4859e",
+    "updatedAt": "2026-12-22T20:33:43.000Z",
+    "createdAt": "2026-12-22T20:33:41.940Z",
+    "versionId": "46a72c7b-7ac3-450a-a6cf-224547d47622",
     "workflowId": "sRNE5ZRIr8NJWaTr",
     "nodes": [
       {
@@ -31,12 +31,16 @@
           "documentId": {
             "__rl": true,
             "value": "[REDACTED]",
-            "mode": "id"
+            "mode": "list",
+            "cachedResultName": "Oficina IA — prospección mezclada",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1udSdB9_sDl8841EpT6DtnvbiuZkTp7Hs26q5Jw8Dfgk/edit?usp=drivesdk"
           },
           "sheetName": {
             "__rl": true,
-            "value": "Tandas",
-            "mode": "name"
+            "value": 127732676,
+            "mode": "list",
+            "cachedResultName": "Tandas",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1udSdB9_sDl8841EpT6DtnvbiuZkTp7Hs26q5Jw8Dfgk/edit#gid=127732676"
           },
           "filtersUI": {
             "values": [
@@ -64,7 +68,7 @@
       },
       {
         "parameters": {
-          "maxItems": 20
+          "maxItems": 10
         },
         "id": "t3",
         "name": "Máximo 10",
@@ -660,11 +664,11 @@
     },
     "nodeGroups": [],
     "authors": "abdelilah  idrissi",
-    "name": "Version f761df74",
+    "name": "Version 46a72c7b",
     "description": "",
     "autosaved": true
   },
-  "activeVersionId": "f761df74-87e0-4ce7-a8af-aff476e4859e",
+  "activeVersionId": "46a72c7b-7ac3-450a-a6cf-224547d47622",
   "connections": {
     "10:00, 13:00 y 17:00 (L-S, Madrid)": {
       "main": [
@@ -875,12 +879,16 @@
         "documentId": {
           "__rl": true,
           "value": "[REDACTED]",
-          "mode": "id"
+          "mode": "list",
+          "cachedResultName": "Oficina IA — prospección mezclada",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1udSdB9_sDl8841EpT6DtnvbiuZkTp7Hs26q5Jw8Dfgk/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
-          "value": "Tandas",
-          "mode": "name"
+          "value": 127732676,
+          "mode": "list",
+          "cachedResultName": "Tandas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1udSdB9_sDl8841EpT6DtnvbiuZkTp7Hs26q5Jw8Dfgk/edit#gid=127732676"
         },
         "filtersUI": {
           "values": [
@@ -908,7 +916,7 @@
     },
     {
       "parameters": {
-        "maxItems": 20
+        "maxItems": 10
       },
       "id": "t3",
       "name": "Máximo 10",
@@ -1397,6 +1405,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-12-21T15:21:17.993Z",
-  "versionId": "f761df74-87e0-4ce7-a8af-aff476e4859e"
+  "updatedAt": "2026-12-22T20:33:41.937Z",
+  "versionId": "46a72c7b-7ac3-450a-a6cf-224547d47622"
 }
